@@ -1,0 +1,47 @@
+---
+- name: Allow backend port
+  ufw:
+    rule: allow
+    port: "{{ backend_port }}"
+    proto: tcp
+
+- name: Buat direktori /opt/backend
+  file:
+    path: /opt/backend
+    state: directory
+    mode: '0755'
+
+- name: Copy backend files (package.json, server.js, Dockerfile)
+  copy:
+    src: "{{ item }}"
+    dest: "/opt/backend/{{ item }}"
+  loop:
+    - package.json
+    - server.js
+    - Dockerfile
+
+- name: Buat file .env dari template
+  template:
+    src: .env.j2
+    dest: /opt/backend/.env
+
+- name: Buat docker-compose.yml dari template
+  template:
+    src: docker-compose.yml.j2
+    dest: /opt/backend/docker-compose.yml
+
+- name: Jalankan backend dengan docker-compose
+  command: docker compose up -d --build
+  args:
+    chdir: /opt/backend
+  register: compose_out
+  changed_when: "'Started' in compose_out.stdout or 'Created' in compose_out.stdout"
+
+- name: Tunggu backend siap
+  uri:
+    url: "http://localhost:{{ backend_port }}/"
+    status_code: 200
+  register: health_check
+  retries: 10
+  delay: 5
+  until: health_check.status == 200

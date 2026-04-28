@@ -1,0 +1,15 @@
+---
+- name: Setup Docker on all nodes
+  hosts: all
+  roles:
+    - docker
+
+- name: Deploy Backend
+  hosts: backend
+  roles:
+    - backend
+
+- name: Deploy Frontend
+  hosts: frontend
+  roles:
+    - frontend

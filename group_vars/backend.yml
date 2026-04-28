@@ -1,0 +1,5 @@
+db_name: userdb
+db_username: admin
+db_password: secretpassword
+backend_port: 8000
+jwt_secret: supersecretjwtkey

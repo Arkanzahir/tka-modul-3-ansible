@@ -1,0 +1,2 @@
+frontend_port: 80
+backend_url: "http://localhost:8000"

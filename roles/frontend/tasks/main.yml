@@ -1,0 +1,46 @@
+---
+- name: Allow frontend port
+  ufw:
+    rule: allow
+    port: "{{ frontend_port }}"
+    proto: tcp
+
+- name: Buat direktori /opt/frontend
+  file:
+    path: /opt/frontend
+    state: directory
+    mode: '0755'
+
+- name: Copy frontend files (index.html, Dockerfile)
+  copy:
+    src: "{{ item }}"
+    dest: "/opt/frontend/{{ item }}"
+  loop:
+    - index.html
+    - Dockerfile
+
+- name: Buat file config.js dari template
+  template:
+    src: config.js.j2
+    dest: /opt/frontend/config.js
+
+- name: Buat docker-compose.yml dari template
+  template:
+    src: docker-compose.yml.j2
+    dest: /opt/frontend/docker-compose.yml
+
+- name: Jalankan frontend dengan docker-compose
+  command: docker compose up -d --build
+  args:
+    chdir: /opt/frontend
+  register: compose_out
+  changed_when: "'Started' in compose_out.stdout or 'Created' in compose_out.stdout"
+
+- name: Tunggu frontend siap
+  uri:
+    url: "http://localhost:{{ frontend_port }}"
+    status_code: 200
+  register: health_check
+  retries: 10
+  delay: 5
+  until: health_check.status == 200
